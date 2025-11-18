@@ -52,25 +52,80 @@ class DocumentProcessor:
             Extracted text
         """
         text = ""
+        errors = []
         
         # Try pdfplumber first (better for complex PDFs)
         try:
             with pdfplumber.open(file_path) as pdf:
-                for page in pdf.pages:
-                    page_text = page.extract_text()
-                    if page_text:
-                        text += page_text + "\n"
+                if len(pdf.pages) == 0:
+                    raise ValueError("PDF has no pages")
+                
+                for i, page in enumerate(pdf.pages):
+                    try:
+                        page_text = page.extract_text()
+                        if page_text:
+                            text += page_text + "\n"
+                    except Exception as page_error:
+                        errors.append(f"Page {i+1}: {str(page_error)}")
+                        continue
+                
+                if not text.strip():
+                    # Try alternative extraction method
+                    for i, page in enumerate(pdf.pages):
+                        try:
+                            # Try extracting tables and text separately
+                            page_text = page.extract_text(layout=True)
+                            if page_text:
+                                text += page_text + "\n"
+                        except:
+                            pass
+                            
         except Exception as e:
+            errors.append(f"pdfplumber error: {str(e)}")
             # Fallback to PyPDF2
             try:
                 with open(file_path, 'rb') as file:
                     pdf_reader = PyPDF2.PdfReader(file)
-                    for page in pdf_reader.pages:
-                        text += page.extract_text() + "\n"
+                    
+                    # Check if PDF is encrypted
+                    if pdf_reader.is_encrypted:
+                        raise ValueError("PDF is password-protected and cannot be processed")
+                    
+                    if len(pdf_reader.pages) == 0:
+                        raise ValueError("PDF has no pages")
+                    
+                    for i, page in enumerate(pdf_reader.pages):
+                        try:
+                            page_text = page.extract_text()
+                            if page_text:
+                                text += page_text + "\n"
+                        except Exception as page_error:
+                            errors.append(f"PyPDF2 Page {i+1}: {str(page_error)}")
+                            continue
+                            
             except Exception as e2:
-                raise ValueError(f"Failed to extract text from PDF: {str(e2)}")
+                errors.append(f"PyPDF2 error: {str(e2)}")
+                error_msg = "Failed to extract text from PDF."
+                if errors:
+                    error_msg += f" Errors: {'; '.join(errors)}"
+                if "password" in str(e2).lower() or "encrypted" in str(e2).lower():
+                    error_msg += " The PDF appears to be password-protected."
+                elif "no pages" in str(e2).lower():
+                    error_msg += " The PDF appears to be empty or corrupted."
+                else:
+                    error_msg += " The PDF may be image-based (scanned) or corrupted. Consider using OCR."
+                raise ValueError(error_msg)
         
-        return text.strip()
+        extracted_text = text.strip()
+        
+        if not extracted_text:
+            error_msg = "No text could be extracted from the PDF."
+            if errors:
+                error_msg += f" Errors encountered: {'; '.join(errors)}"
+            error_msg += " The PDF may be image-based (scanned document) or contain only images. OCR is required to extract text from such PDFs."
+            raise ValueError(error_msg)
+        
+        return extracted_text
     
     def extract_text_from_txt(self, file_path: str) -> str:
         """

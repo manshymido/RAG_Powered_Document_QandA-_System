@@ -30,8 +30,8 @@ class DocumentChunk(Base):
     document_id = Column(Integer, nullable=False, index=True)
     chunk_text = Column(Text, nullable=False)
     chunk_index = Column(Integer, nullable=False)
-    embedding = Column(Vector(1536))  # OpenAI ada-002 embedding dimension
-    metadata = Column(Text)  # JSON string for additional metadata
+    embedding = Column(Vector(768))  # Google text-embedding-004 embedding dimension
+    chunk_metadata = Column(Text)  # JSON string for additional metadata
 
 
 # Database setup

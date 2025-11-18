@@ -1,6 +1,10 @@
 """Text chunking utilities for document processing."""
 from typing import List
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+try:
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+except ImportError:
+    # Fallback for older LangChain versions
+    from langchain.text_splitter import RecursiveCharacterTextSplitter
 from app.config import settings
 
 

@@ -1,11 +1,14 @@
 """RAG service for retrieval-augmented generation."""
+import logging
 from typing import List, Dict, Optional
 from sqlalchemy.orm import Session
-from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
+import google.generativeai as genai
+
 from app.services.vector_store import VectorStore
 from app.services.embedding_service import EmbeddingService
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class RAGService:
@@ -14,25 +17,45 @@ class RAGService:
     def __init__(self):
         self.vector_store = VectorStore()
         self.embedding_service = EmbeddingService()
-        self.llm = ChatOpenAI(
-            model=settings.openai_model,
-            temperature=0,
-            api_key=settings.openai_api_key
-        )
+        
+        # Configure Google Generative AI
+        try:
+            genai.configure(api_key=settings.google_api_key)
+            # Try different model name formats
+            model_name = settings.gemini_model
+            
+            # Remove 'models/' prefix if present
+            if model_name.startswith('models/'):
+                model_name = model_name.replace('models/', '')
+            
+            # Try to create the model - GenerativeModel will handle the prefix
+            try:
+                self.model = genai.GenerativeModel(model_name)
+            except Exception as e1:
+                # If that fails, try with 'models/' prefix explicitly
+                try:
+                    self.model = genai.GenerativeModel(f"models/{model_name}")
+                except Exception as e2:
+                    # Last resort: try 'gemini-pro' as fallback
+                    try:
+                        logger.warning(f"Model {model_name} not found, trying gemini-pro as fallback")
+                        self.model = genai.GenerativeModel("gemini-pro")
+                    except Exception as e3:
+                        raise ValueError(f"Failed to initialize Gemini model. Tried: {model_name}, models/{model_name}, gemini-pro. Errors: {str(e1)}, {str(e2)}, {str(e3)}")
+        except Exception as e:
+            raise ValueError(f"Failed to initialize Gemini model: {str(e)}. Please check your GOOGLE_API_KEY and GEMINI_MODEL in .env file.")
         
         # RAG prompt template
-        self.prompt_template = ChatPromptTemplate.from_messages([
-            ("system", """You are a helpful assistant that answers questions based on the provided context documents.
-            Use only the information from the context to answer the question. If the answer cannot be found in the context,
-            say "I don't have enough information to answer this question based on the provided documents."
-            
-            Context:
-            {context}
-            
-            Question: {question}
-            
-            Answer:"""),
-        ])
+        self.system_prompt = """You are a helpful assistant that answers questions based on the provided context documents.
+Use only the information from the context to answer the question. If the answer cannot be found in the context,
+say "I don't have enough information to answer this question based on the provided documents."
+
+Context:
+{context}
+
+Question: {question}
+
+Answer:"""
     
     def retrieve_context(
         self,
@@ -72,7 +95,7 @@ class RAGService:
         context_chunks: List[Dict]
     ) -> str:
         """
-        Generate answer using LLM with retrieved context.
+        Generate answer using Gemini LLM with retrieved context.
         
         Args:
             query: User query
@@ -88,14 +111,14 @@ class RAGService:
         ])
         
         # Create prompt
-        messages = self.prompt_template.format_messages(
+        prompt = self.system_prompt.format(
             context=context_text,
             question=query
         )
         
-        # Generate response
-        response = self.llm.invoke(messages)
-        return response.content
+        # Generate response using Gemini
+        response = self.model.generate_content(prompt)
+        return response.text
     
     def query(
         self,

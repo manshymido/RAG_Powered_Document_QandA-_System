@@ -6,7 +6,7 @@ A production-ready RAG (Retrieval-Augmented Generation) system that allows users
 
 - 📄 **Document Upload**: Support for PDF, TXT, and DOCX files
 - 🔍 **Intelligent Chunking**: Automatic text chunking with configurable size and overlap
-- 🧠 **Vector Embeddings**: OpenAI embeddings for semantic search
+- 🧠 **Vector Embeddings**: Google Gemini embeddings for semantic search
 - 💾 **Vector Database**: PostgreSQL with pgvector extension for efficient similarity search
 - 🤖 **RAG Pipeline**: LangChain-powered retrieval and generation
 - 🔌 **RESTful API**: FastAPI-based API with automatic documentation
@@ -15,17 +15,17 @@ A production-ready RAG (Retrieval-Augmented Generation) system that allows users
 ## Technology Stack
 
 - **Framework**: FastAPI
-- **LLM**: OpenAI GPT-3.5-turbo (configurable)
+- **LLM**: Google Gemini Pro (configurable)
 - **Vector DB**: PostgreSQL with pgvector extension
 - **RAG Framework**: LangChain
 - **Document Processing**: PyPDF2, pdfplumber, python-docx
-- **Embeddings**: OpenAI text-embedding-ada-002
+- **Embeddings**: Google text-embedding-004
 
 ## Prerequisites
 
 - Python 3.8+
 - Docker and Docker Compose (for PostgreSQL)
-- OpenAI API key
+- Google Gemini API key
 
 ## Installation
 
@@ -57,11 +57,13 @@ Copy the example environment file and fill in your values:
 cp .env.example .env
 ```
 
-Edit `.env` and set your OpenAI API key:
+Edit `.env` and set your Google Gemini API key:
 
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rag_db
+GOOGLE_API_KEY=your_google_api_key_here
+GEMINI_MODEL=gemini-pro
+EMBEDDING_MODEL=text-embedding-004
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5433/rag_db
 ```
 
 ### 5. Start PostgreSQL with pgvector
@@ -74,7 +76,7 @@ This will start a PostgreSQL container with the pgvector extension enabled.
 
 ### 6. Initialize the database
 
-The database will be automatically initialized when you start the application. The pgvector extension and required tables will be created automatically.
+The database will be automatically initialized when you start the application. The pgvector extension and required tables will be created automatically with the correct schema for Google Gemini embeddings (768 dimensions).
 
 ## Running the Application
 
@@ -243,9 +245,9 @@ api_project/
 
 Key configuration options in `.env`:
 
-- `OPENAI_API_KEY`: Your OpenAI API key (required)
-- `OPENAI_MODEL`: LLM model (default: gpt-3.5-turbo)
-- `EMBEDDING_MODEL`: Embedding model (default: text-embedding-ada-002)
+- `GOOGLE_API_KEY`: Your Google Gemini API key (required)
+- `GEMINI_MODEL`: LLM model (default: gemini-pro)
+- `EMBEDDING_MODEL`: Embedding model (default: text-embedding-004)
 - `CHUNK_SIZE`: Text chunk size (default: 1000)
 - `CHUNK_OVERLAP`: Overlap between chunks (default: 200)
 - `MAX_DOCUMENT_SIZE_MB`: Maximum file size (default: 10)
@@ -255,11 +257,11 @@ Key configuration options in `.env`:
 1. **Document Upload**: User uploads a document (PDF, TXT, or DOCX)
 2. **Text Extraction**: The system extracts text from the document
 3. **Chunking**: Text is split into smaller chunks with overlap
-4. **Embedding**: Each chunk is converted to a vector embedding using OpenAI
+4. **Embedding**: Each chunk is converted to a vector embedding using Google Gemini
 5. **Storage**: Embeddings are stored in PostgreSQL with pgvector
 6. **Query**: User submits a natural language query
 7. **Retrieval**: System finds most similar chunks using vector similarity search
-8. **Generation**: LLM generates an answer based on retrieved context
+8. **Generation**: Gemini LLM generates an answer based on retrieved context
 
 ## Development
 
@@ -285,11 +287,12 @@ isort app/
 - Check database URL in `.env` matches Docker Compose settings
 - Verify PostgreSQL is accessible: `docker-compose logs postgres`
 
-### OpenAI API Issues
+### Google Gemini API Issues
 
 - Verify your API key is correct in `.env`
 - Check API quota and billing status
-- Ensure you have access to the embedding model
+- Ensure you have access to the Gemini API
+- Get your API key from: https://makersuite.google.com/app/apikey
 
 ### Document Processing Issues
 

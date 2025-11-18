@@ -1,13 +1,33 @@
 """API routes for querying documents."""
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.database import get_db
 from app.models.schemas import QueryRequest, QueryResponse
 from app.services.rag_service import RAGService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/query", tags=["query"])
 
-rag_service = RAGService()
+# Lazy initialization - create instance on first use
+_rag_service = None
+_last_model_name = None
+
+def get_rag_service():
+    """Get or create RAG service instance."""
+    global _rag_service, _last_model_name
+    from app.config import settings
+    
+    # Always check current model name and reinitialize if changed
+    current_model = settings.gemini_model
+    if _rag_service is None or _last_model_name != current_model:
+        # Clear old instance
+        _rag_service = None
+        # Create new instance with current model
+        _rag_service = RAGService()
+        _last_model_name = current_model
+    return _rag_service
 
 
 @router.post("", response_model=QueryResponse)
@@ -30,6 +50,9 @@ async def query_documents(
         )
     
     try:
+        # Get RAG service instance
+        rag_service = get_rag_service()
+        
         # Perform RAG query
         result = rag_service.query(
             db=db,

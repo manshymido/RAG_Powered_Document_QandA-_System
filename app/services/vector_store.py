@@ -41,7 +41,7 @@ class VectorStore:
                 chunk_text=chunk['text'],
                 chunk_index=chunk['metadata']['chunk_index'],
                 embedding=embedding,
-                metadata=str(chunk['metadata'])
+                chunk_metadata=str(chunk['metadata'])
             )
             db.add(chunk_obj)
             chunk_count += 1
@@ -82,21 +82,45 @@ class VectorStore:
             params = {"top_k": top_k}
         
         # Use cosine similarity (1 - cosine_distance)
-        query = text(f"""
-            SELECT 
-                id,
-                document_id,
-                chunk_text,
-                chunk_index,
-                metadata,
-                1 - (embedding <=> :query_vector::vector) as similarity
-            FROM document_chunks
-            {filter_clause}
-            ORDER BY embedding <=> :query_vector::vector
-            LIMIT :top_k
-        """)
+        # Convert embedding list to PostgreSQL vector format string
+        # Format: '[0.1,0.2,0.3,...]'
+        embedding_str = '[' + ','.join(map(str, query_embedding)) + ']'
         
-        params["query_vector"] = str(query_embedding)
+        # Use direct SQL with proper vector casting
+        # Note: We need to use string formatting for the vector since SQLAlchemy
+        # parameter binding doesn't work well with pgvector operators
+        if document_ids:
+            query_sql = f"""
+                SELECT 
+                    id,
+                    document_id,
+                    chunk_text,
+                    chunk_index,
+                    chunk_metadata,
+                    1 - (embedding <=> '{embedding_str}'::vector) as similarity
+                FROM document_chunks
+                WHERE document_id = ANY(:doc_ids)
+                ORDER BY embedding <=> '{embedding_str}'::vector
+                LIMIT :top_k
+            """
+        else:
+            query_sql = f"""
+                SELECT 
+                    id,
+                    document_id,
+                    chunk_text,
+                    chunk_index,
+                    chunk_metadata,
+                    1 - (embedding <=> '{embedding_str}'::vector) as similarity
+                FROM document_chunks
+                ORDER BY embedding <=> '{embedding_str}'::vector
+                LIMIT :top_k
+            """
+        
+        query = text(query_sql)
+        # Remove query_vector from params since we're using string formatting
+        if "query_vector" in params:
+            del params["query_vector"]
         
         results = db.execute(query, params).fetchall()
         
@@ -112,25 +136,6 @@ class VectorStore:
             })
         
         return chunks
-    
-    def get_document_chunks(
-        self,
-        db: Session,
-        document_id: int
-    ) -> List[DocumentChunk]:
-        """
-        Get all chunks for a specific document.
-        
-        Args:
-            db: Database session
-            document_id: ID of the document
-        
-        Returns:
-            List of document chunks
-        """
-        return db.query(DocumentChunk).filter(
-            DocumentChunk.document_id == document_id
-        ).order_by(DocumentChunk.chunk_index).all()
     
     def delete_document_chunks(
         self,

@@ -1,15 +1,14 @@
 """Configuration management for the RAG Document Q&A System."""
 from pydantic_settings import BaseSettings
-from typing import Optional
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
-    # OpenAI Configuration
-    openai_api_key: str
-    openai_model: str = "gpt-3.5-turbo"
-    embedding_model: str = "text-embedding-ada-002"
+    # Google Gemini Configuration
+    google_api_key: str
+    gemini_model: str = "gemini-2.5-flash"
+    embedding_model: str = "models/text-embedding-004"
     
     # Database Configuration
     database_url: str
@@ -22,10 +21,6 @@ class Settings(BaseSettings):
     chunk_overlap: int = 200
     max_document_size_mb: int = 10
     upload_dir: str = "./app/uploads"
-    
-    # Optional: Google Gemini
-    google_api_key: Optional[str] = None
-    gemini_model: Optional[str] = "gemini-pro"
     
     class Config:
         env_file = ".env"

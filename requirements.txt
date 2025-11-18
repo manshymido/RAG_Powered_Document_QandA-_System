@@ -10,9 +10,10 @@ pgvector
 
 # LangChain and AI
 langchain
-langchain-openai
+langchain-core
 langchain-community
-openai
+langchain-text-splitters
+google-generativeai
 
 # Document processing
 pypdf2

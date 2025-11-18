@@ -41,6 +41,10 @@ ENV/
 app/uploads/*
 !app/uploads/.gitkeep
 
+# Test files
+*.pdf
+!README.pdf
+
 # Database
 *.db
 *.sqlite
