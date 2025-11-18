@@ -1,0 +1,32 @@
+# FastAPI and server
+fastapi
+uvicorn
+python-multipart
+
+# Database
+psycopg2-binary
+sqlalchemy
+pgvector
+
+# LangChain and AI
+langchain
+langchain-openai
+langchain-community
+openai
+
+# Document processing
+pypdf2
+pdfplumber
+python-docx
+
+# Embeddings
+sentence-transformers
+
+# Utilities
+python-dotenv
+pydantic
+pydantic-settings
+
+# Optional: For better PDF processing
+pymupdf
+
